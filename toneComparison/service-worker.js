@@ -1,7 +1,7 @@
 // Relative paths work with GitHub Pages project subpaths and custom domains.
 // Change VERSION when updating the application files.
 const CACHE_PREFIX = 'tone-comparison-pwa-';
-const CACHE_NAME = CACHE_PREFIX + 'v1';
+const CACHE_NAME = CACHE_PREFIX + 'v2';
 const APP_SHELL = [
   './', './index.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png',

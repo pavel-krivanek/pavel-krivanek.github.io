@@ -53,6 +53,8 @@ button:disabled{opacity:.4;cursor:default}
 .answers button:enabled{border-color:#6584a8}
 .secondary-row{display:grid;grid-template-columns:1.6fr 1.1fr .75fr;gap:9px}
 .secondary-row button{min-height:47px;font-size:.93rem;padding:9px 8px}
+.tone-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:9px}
+.tone-row button{min-height:44px;font-size:.85rem;padding:7px 4px}
 .primary{background:#2666bd;border-color:#4387e7}
 .danger{background:#472b38;border-color:#6e4655}
 .meter{height:5px;border-radius:999px;background:#304055;overflow:hidden;margin:14px 0 0}
@@ -86,6 +88,8 @@ button:disabled{opacity:.4;cursor:default}
  .answer-arrow{font-size:1.17rem}
  .secondary-row{gap:6px;grid-template-columns:1.6fr 1.1fr .75fr}
  .secondary-row button{min-height:43px;font-size:.81rem;padding:7px 2px}
+ .tone-row{gap:6px;margin-top:6px}
+ .tone-row button{min-height:42px;font-size:.77rem;padding:5px 3px}
  .meter{margin-top:10px;height:4px}
  .help{margin-top:8px;font-size:.74rem}
 }
@@ -104,6 +108,7 @@ button:disabled{opacity:.4;cursor:default}
  #status{min-height:54px;font-size:.83rem}
  .answers button{min-height:47px;font-size:.87rem}
  .secondary-row button{min-height:41px;font-size:.75rem}
+ .tone-row button{min-height:40px;font-size:.72rem}
  .help{margin-top:7px}
 }
 @media(max-height:620px) and (max-width:690px){
@@ -118,6 +123,7 @@ button:disabled{opacity:.4;cursor:default}
  .answers{margin:6px 0}
  .answers button{min-height:44px}
  .secondary-row button{min-height:39px}
+ .tone-row button{min-height:38px}
  .meter{margin-top:7px}
  .help{margin-top:6px}
 }
@@ -178,10 +184,15 @@ button:disabled{opacity:.4;cursor:default}
    <button id="replay" disabled>↻ Replay</button>
    <button class="danger" id="reset">Reset</button>
   </div>
+  <div class="tone-row" role="group" aria-label="Individual tone playback">
+   <button id="baseTone" disabled>▶ Base tone</button>
+   <button id="secondTone" disabled>▶ Second tone</button>
+   <button id="targetTone" disabled>▶ Second (in tune)</button>
+  </div>
   <div class="meter" title="Adaptive difficulty progress"><div id="difficultyMeter"></div></div>
  </section>
  <details class="help"><summary>How the adaptive difficulty works</summary>
-  <p>The interval is measured in 12-tone equal temperament. The second note is shifted by a random number of cents. Within the in-tune window, both “In tune” and the physically correct direction are accepted. Three correct answers in a row narrow the error range and the in-tune window. Replay doesn't change your score.</p>
+  <p>The interval is measured in 12-tone equal temperament. The second note is shifted by a random number of cents. Within the in-tune window, both “In tune” and the physically correct direction are accepted. Three correct answers in a row narrow the error range and the in-tune window. Until you answer, the main button replays the same test. The three individual-tone buttons play the base, the actual second tone, or its exact equal-tempered target. You can use them before or after answering. Playback doesn't change your score.</p>
  </details>
 </main>
 <script>
@@ -244,6 +255,9 @@ button:disabled{opacity:.4;cursor:default}
     higher: el("higher"),
     newTest: el("newTest"),
     replay: el("replay"),
+    baseTone: el("baseTone"),
+    secondTone: el("secondTone"),
+    targetTone: el("targetTone"),
     reset: el("reset"),
     difficultyMeter: el("difficultyMeter")
   };
@@ -269,7 +283,6 @@ button:disabled{opacity:.4;cursor:default}
 
   function resetState() {
     cancelPlayback();
-    ui.newTest.disabled = false;
     const p = PRESETS[ui.difficulty.value];
     state = {
       correct: 0,
@@ -281,10 +294,12 @@ button:disabled{opacity:.4;cursor:default}
       minMaxShift: p.minMaxShift,
       minSame: p.minSame,
       current: null,
-      answered: false
+      answered: false,
+      heardPair: false,
+      playing: false,
+      resultHtml: null
     };
-    setAnswersEnabled(false);
-    ui.replay.disabled = true;
+    syncControls();
     ui.status.innerHTML = '<span>Tap <b>Play test</b> to begin.</span>';
     updateStats();
   }
@@ -419,54 +434,85 @@ button:disabled{opacity:.4;cursor:default}
     });
   }
 
-  async function playPair() {
-    if (!state.current) return;
+  // Only an answered trial may be replaced by the next test.
+  function syncControls() {
+    const busy = state.playing;
+    const hasTrial = Boolean(state.current);
+    ui.newTest.textContent = !hasTrial ? "▶ Play test" :
+      state.answered ? "▶ Next test" : "↻ Replay test";
+    ui.newTest.disabled = busy;
+    for (const button of [ui.replay, ui.baseTone, ui.secondTone, ui.targetTone]) {
+      button.disabled = busy || !hasTrial;
+    }
+    setAnswersEnabled(!busy && hasTrial && state.heardPair && !state.answered);
+  }
+
+  function restoreTrialStatus() {
+    if (state.answered && state.resultHtml !== null) {
+      ui.status.innerHTML = state.resultHtml;
+    } else if (state.heardPair) {
+      ui.status.textContent = `Second tone: lower, in tune or higher than the ${state.current.intervalName}?`;
+    } else {
+      ui.status.textContent = "Play the complete test before answering.";
+    }
+  }
+
+  async function playTrialTones(kind = "pair") {
+    if (!state.current || state.playing) return;
     cancelPlayback();
     const serial = playbackSerial;
-    const answeredResult = state.answered ? ui.status.innerHTML : null;
+    const trial = state.current;
+    const duration = Number(ui.duration.value);
+    const instrument = ui.instrument.value;
+    const gap = 0.36;
+    const isPair = kind === "pair";
+    const frequencies = isPair ? [trial.baseHz, trial.secondHz] : [trial[kind]];
+    const messages = {
+      pair: "Listen to both tones…",
+      baseHz: "Playing base tone…",
+      secondHz: "Playing second tone…",
+      targetHz: "Playing second tone in tune…"
+    };
 
-    setAnswersEnabled(false);
-    ui.newTest.disabled = true;
-    ui.replay.disabled = true;
-    ui.status.textContent = "Listen to both tones…";
+    state.playing = true;
+    syncControls();
+    ui.status.textContent = messages[kind];
 
-    try { await ensureAudio(); }
-    catch (err) {
-      ui.status.textContent = 'Audio could not start. Tap Play test again.';
-      ui.newTest.disabled = false;
-      ui.replay.disabled = !state.current;
+    try {
+      await ensureAudio();
+      if (serial !== playbackSerial) return;
+      const now = audioCtx.currentTime + 0.06;
+      frequencies.forEach((freq, i) =>
+        playSynthTone(freq, now + i * (duration + gap), duration, instrument));
+    } catch (err) {
+      if (serial !== playbackSerial) return;
+      cancelPlayback();
+      state.playing = false;
+      syncControls();
+      if (state.answered) restoreTrialStatus();
+      else ui.status.textContent = "Audio could not start. Try replaying the test.";
       return;
     }
-    if (serial !== playbackSerial) return;
 
-    const duration = Number(ui.duration.value);
-    const gap = 0.36;
-    const now = audioCtx.currentTime + 0.06;
-    const instrument = ui.instrument.value;
-
-    playSynthTone(state.current.baseHz, now, duration, instrument);
-    playSynthTone(state.current.secondHz, now + duration + gap, duration, instrument);
-
-    const waitMs = (duration * 2 + gap + 0.15) * 1000;
+    const waitMs = (frequencies.length * duration + (frequencies.length - 1) * gap + 0.15) * 1000;
     playbackTimer = window.setTimeout(() => {
       if (serial !== playbackSerial) return;
       playbackTimer = null;
-      if (!state.answered) {
-        ui.status.textContent = `Second tone: lower, in tune or higher than the ${state.current.intervalName}?`;
-        setAnswersEnabled(true);
-      } else if (answeredResult !== null) {
-        ui.status.innerHTML = answeredResult;
-      }
-      ui.newTest.disabled = false;
-      ui.replay.disabled = false;
+      state.playing = false;
+      if (isPair) state.heardPair = true;
+      restoreTrialStatus();
+      syncControls();
     }, waitMs);
   }
 
   function startNewTest() {
+    if (state.playing || (state.current && !state.answered)) return;
     state.current = createTrial();
     state.answered = false;
+    state.heardPair = false;
+    state.resultHtml = null;
     ui.round.textContent = `Round ${state.total + 1}`;
-    playPair();
+    playTrialTones();
   }
 
   function setAnswersEnabled(enabled) {
@@ -476,7 +522,7 @@ button:disabled{opacity:.4;cursor:default}
   }
 
   function answer(choice) {
-    if (!state.current || state.answered) return;
+    if (!state.current || state.answered || state.playing || !state.heardPair) return;
 
     state.answered = true;
     setAnswersEnabled(false);
@@ -511,9 +557,9 @@ button:disabled{opacity:.4;cursor:default}
         `<b>${description}</b> (${formatSigned(state.current.cents)} ¢).${toleranceText}</span>`;
     }
 
+    state.resultHtml = ui.status.innerHTML;
     updateStats();
-    ui.newTest.textContent = "▶ Next test";
-    ui.replay.disabled = false;
+    syncControls();
   }
 
   function tightenDifficulty() {
@@ -549,7 +595,7 @@ button:disabled{opacity:.4;cursor:default}
       100 * (start - state.maxShift) / (start - floor);
     ui.difficultyMeter.style.width = `${Math.max(0, Math.min(100, progress))}%`;
 
-    ui.round.textContent = `Round ${state.total + 1}`;
+    ui.round.textContent = `Round ${state.total + (state.answered ? 0 : 1)}`;
   }
 
   ui.lower.addEventListener("click", () => answer("lower"));
@@ -557,31 +603,18 @@ button:disabled{opacity:.4;cursor:default}
   ui.higher.addEventListener("click", () => answer("higher"));
 
   ui.newTest.addEventListener("click", () => {
-    ui.newTest.textContent = "▶ Play test";
-    startNewTest();
+    if (state.current && !state.answered) playTrialTones();
+    else startNewTest();
   });
 
-  ui.replay.addEventListener("click", () => {
-    if (!state.current || ui.replay.disabled) return;
-    // Replay never changes whether this trial has already been answered.
-    // This prevents an answered pair from being scored more than once.
-    playPair();
-  });
+  ui.replay.addEventListener("click", () => playTrialTones());
+  ui.baseTone.addEventListener("click", () => playTrialTones("baseHz"));
+  ui.secondTone.addEventListener("click", () => playTrialTones("secondHz"));
+  ui.targetTone.addEventListener("click", () => playTrialTones("targetHz"));
 
-  ui.reset.addEventListener("click", () => {
-    ui.newTest.textContent = "▶ Play test";
-    resetState();
-  });
-
-  ui.difficulty.addEventListener("change", () => {
-    ui.newTest.textContent = "▶ Play test";
-    resetState();
-  });
-
-  ui.interval.addEventListener("change", () => {
-    ui.newTest.textContent = "▶ Play test";
-    resetState();
-  });
+  ui.reset.addEventListener("click", resetState);
+  ui.difficulty.addEventListener("change", resetState);
+  ui.interval.addEventListener("change", resetState);
 
   // Keyboard shortcuts: left/down/right = lower/same/higher, space = replay/new.
   window.addEventListener("keydown", e => {
@@ -614,7 +647,14 @@ button:disabled{opacity:.4;cursor:default}
       catch (_) { /* storage optional */ }
     });
   }
-  window.addEventListener('pagehide', cancelPlayback);
+  window.addEventListener('pagehide', () => {
+    cancelPlayback();
+    if (state.playing) {
+      state.playing = false;
+      restoreTrialStatus();
+      syncControls();
+    }
+  });
   resetState();
 })();
 

@@ -16,3 +16,5 @@ const chromatic=C.generate({...base,accidentals:100,repeats:true,count:16});
 assert.equal(chromatic.length,16);
 assert.ok(chromatic.some(n=>typeof n==='object'&&n.shift!==0));
 assert.ok(chromatic.every(n=>Math.abs(C.note(base,n).a)<=1));
+
+const pcm=new C.PCMWindow(5);assert.equal(pcm.ready,false);pcm.push(Float32Array.of(1,2));assert.equal(pcm.ready,false);pcm.push(Float32Array.of(3,4,5));assert.equal(pcm.ready,true);assert.deepEqual([...pcm.data],[1,2,3,4,5]);pcm.push(Float32Array.of(6,7));assert.deepEqual([...pcm.data],[3,4,5,6,7]);pcm.push(Float32Array.of(8,9,10,11,12,13));assert.deepEqual([...pcm.data],[9,10,11,12,13]);assert.equal(pcm.sequence,4);console.log('PASS: rolling PCM input window.');

@@ -1,10 +1,14 @@
-# Sight Singing Lab PWA — 1.2
+# Sight Singing Lab PWA — 1.3
 
 An independent, offline-capable browser application inspired by the supplied Sight Reading Lab and Pitch & Drone PWAs. No build step, dependencies, CDN, account, recording or upload.
 
 ## Run / install
 
 Extract the contents of the ZIP into a dedicated GitHub Pages directory (or your HTTPS web host). All assets are relative. Visit the served URL and install via the browser's Install app or iOS Safari's Share → Add to Home Screen. The offline shell is cached on first successful load. For local testing, run `python -m http.server 8000` in this folder and open `http://localhost:8000`. Microphone and service worker features require a secure context; opening the HTML directly will not provide full PWA functionality.
+
+## Appearance
+
+The app follows the operating system by default, including live appearance changes. Use the sun/moon button next to the clef button to switch to the opposite appearance. This manual choice is saved locally. To return to automatic appearance, select System (automatic) in Settings → Appearance. Theme changes do not reset practice or audio capture.
 
 ## Practice
 

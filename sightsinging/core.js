@@ -108,10 +108,16 @@ function generate(s,random=Math.random){
  for(let i=1;i<s.count;i++){const p=out.at(-1),opts=degrees.filter(d=>allowed(p,d)&&viable(d,s.count-1-i)).map(d=>{const diff=Math.abs(d-p);return [d,(diff===0?.35:diff===1?4:diff===2?1.8:.6)*(d===0?1.18:1)];});let r=random()*opts.reduce((a,b)=>a+b[1],0),next=opts.at(-1)[0];for(const [d,w] of opts){r-=w;if(r<0){next=d;break;}}out.push(next);}const chance=Math.max(0,Math.min(100,Number(s.accidentals)||0))/100;if(!chance)return out;return out.map((d,i)=>{if((s.startTonic&&i===0)||(s.endTonic&&i===out.length-1&&d===0)||random()>=chance)return d;const shifts=[-1,1].filter(shift=>{const n=note(s,{d,shift});return Math.abs(n.a)<=1&&n.f>=MIN_FREQUENCY&&n.f<=MAX_FREQUENCY;});if(!shifts.length)return d;return {d,shift:shifts[Math.floor(random()*shifts.length)]};});
 }
 function detect(raw,rate,gate=.006,minConfidence=.82){let e=0,avg=0;for(const x of raw)avg+=x;avg/=raw.length;for(const x of raw)e+=(x-avg)**2;const rms=Math.sqrt(e/raw.length);if(rms<gate)return {rms,pitch:null};const ds=downsampleAndHighPass(raw,rate), w=Math.min(ds.samples.length,Math.round(ds.rate*.105)), min=Math.max(2,Math.floor(ds.rate/MAX_FREQUENCY)), max=Math.min(Math.floor(w/3),Math.ceil(ds.rate/MIN_FREQUENCY));const p=yinFrame(ds.samples,ds.samples.length-w,ds.rate,w,min,max);return {rms,pitch:p&&p.confidence>=minConfidence?p:null};}
+// A rolling PCM window, fed only by actual audio input callbacks.
+class PCMWindow {
+ constructor(size){this.data=new Float32Array(size);this.filled=0;this.sequence=0;}
+ push(block){const n=Math.min(block.length,this.data.length);this.data.copyWithin(0,n);this.data.set(block.subarray(block.length-n),this.data.length-n);this.filled=Math.min(this.data.length,this.filled+n);this.sequence++;}
+ get ready(){return this.filled===this.data.length;}
+}
 class Hold {
  constructor(){this.reset();}
  reset(){this.last=null;this.ms=0;this.bad=0;this.wasGood=false;}
  update(time,good,grace=0){const dt=this.last===null?0:time-this.last;this.last=time;if(dt<0||dt>200){this.ms=0;this.bad=0;this.wasGood=false;return this.ms;}if(good){if(this.wasGood)this.ms+=dt;this.bad=0;}else{this.bad+=dt;if(!grace||this.bad>grace)this.ms=0;}this.wasGood=good;return this.ms;}
 }
-const api={modes,letters,natural,mod,hz,midi,cents,spell,tonic,note,signature,generate,detect,Hold};if(typeof module!=='undefined')module.exports=api;else g.Core=api;
+const api={modes,letters,natural,mod,hz,midi,cents,spell,tonic,note,signature,generate,detect,PCMWindow,Hold};if(typeof module!=='undefined')module.exports=api;else g.Core=api;
 })(typeof window==='undefined'?globalThis:window);

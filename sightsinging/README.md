@@ -1,4 +1,4 @@
-# Sight Singing Lab PWA — 1.3
+# Sight Singing Lab PWA — 1.4
 
 An independent, offline-capable browser application inspired by the supplied Sight Reading Lab and Pitch & Drone PWAs. No build step, dependencies, CDN, account, recording or upload.
 
@@ -19,7 +19,8 @@ The app follows the operating system by default, including live appearance chang
 - Tonic and semitone guides are transparent horizontal strips behind notation. Optional note names and pitch feedback can be hidden. The current note is shown in red; passed notes turn green, and skipped notes amber. Tonic and semitone guides remain behind the notation, while clef/key-signature spacing is widened so they do not collide with the first notes.
 - Settings include major, natural/harmonic minor, Dorian and Mixolydian; written tonic/octave, automatic/bass/treble clef, degree range, melody length, leap limit, chromatic accidental probability, start/end tonic, repeated notes, tolerance, hold, input RMS, confidence, grace, octave equivalence, and helpers. Unusual combinations requiring double accidentals in a key signature are rejected. Sounding range is limited to 55–1500 Hz. Some combinations cannot produce a melody (e.g. odd-length constraints with only two notes); the settings dialog reports this.
 - Repeated notes require a pitch release/change before the next hold; no simple continuous note can count twice. Skip note records a skip rather than a correct answer. At completion microphone access is released. Backgrounding also releases mic and stops playback.
-- Keyboard: N new melody, R restart, Space start/stop microphone, T tonic, D drone, P current note, S skip. Settings saved locally; generated melodies and results are not persisted. Version 1.1 uses a new local-storage key so the new default third-octave setup is applied cleanly.
+- For microphone-free practice, sing the current note, then tap **Play & next** to hear the reference and advance automatically when playback finishes. Self-checked notes are counted separately from microphone-verified notes and retain the normal note colour. **Previous note** returns one step, including after the exercise finishes, and removes that note’s result. Ordinary Play note remains unchanged. Cancelled or interrupted playback does not advance.
+- Keyboard: N new melody, R restart, Space start/stop microphone, T tonic, D drone, P current note, Right arrow play & next, Left arrow previous note, S skip. Settings saved locally; generated melodies and results are not persisted. Version 1.1 uses a new local-storage key so the new default third-octave setup is applied cleanly.
 
 ## Android / Chrome microphone compatibility (1.2)
 

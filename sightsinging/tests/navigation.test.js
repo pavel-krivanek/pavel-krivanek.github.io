@@ -1,0 +1,21 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const src=fs.readFileSync(require('node:path').join(__dirname,'../app.js'),'utf8');
+const extract=(name,next)=>src.slice(src.indexOf(name),src.indexOf(next,src.indexOf(name)));
+const code=extract('function summary()','function newMelody()')+extract('function advance(status)','// Responsive notation')+extract('function stopPlayback()','function stopMic(');
+const nodes={},el=id=>nodes[id]??={disabled:false,setAttribute(){},removeAttribute(){}};
+let lastOsc,now=0,stopped=0,fail=false,delay=null;
+const ac={currentTime:0,destination:{},createOscillator(){return lastOsc={frequency:{},connect(){},disconnect(){},start(){},stop(){}}},createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(){}},connect(){},disconnect(){}}}};
+const env={ $:el, C:{note:(_s,d)=>({f:100+d,name:'N'+d})}, s:{low:0,high:4,key:'C',mode:'major',offset:0}, modes:{major:'Major'},keyName:x=>x,melody:[0,1,2],pos:0,results:[],playback:null,capture:null,ctx:ac,drone:null,release:false,finishedAt:0,startedAt:0,assists:0,pausedUntil:0,performance:{now:()=>++now},resetHold(){},drawPitch(){},updateHighlight(){},message(){},stopMic(){stopped++},isMic:()=>false,complete:()=>env.pos>=env.melody.length,sameTone:(a,b)=>a===b,audio:()=>fail?Promise.reject(Error('audio failed')):delay||Promise.resolve(ac),level:()=>.1,setTimeout,clearTimeout};
+vm.createContext(env);vm.runInContext(code,env);
+(async()=>{
+ env.summary();assert.equal(el('prevBtn').disabled,true);
+ await env.playReference('next',[0],.85);assert.equal(env.pos,0);assert.equal(lastOsc.frequency.value,100);lastOsc.onended();assert.equal(env.pos,1);assert.equal(env.results[0].status,'checked');assert.match(el('summary').textContent,/1 self-checked/);
+ await env.playReference('next',[1],.85);const cancelled=lastOsc.onended;env.previousNote();cancelled();assert.equal(env.pos,0);assert.equal(env.results.length,0);
+ fail=true;await env.playReference('next',[0],.85);assert.equal(env.pos,0);assert.equal(env.playback,null);fail=false;
+ let resume;delay=new Promise(r=>resume=r);const pending=env.playReference('next',[0],.85);env.stopPlayback();resume(ac);await pending;delay=null;assert.equal(env.pos,0);assert.equal(env.playback,null);
+ for(let i=0;i<3;i++){await env.playReference('next',[i],.85);lastOsc.onended();}assert.equal(env.pos,3);assert.equal(stopped,1);assert.equal(el('nextBtn').disabled,true);assert.equal(el('prevBtn').disabled,false);env.previousNote();assert.equal(env.pos,2);assert.equal(env.results.length,2);assert.equal(el('nextBtn').disabled,false);
+ await env.playReference('target',[2],.85);env.stopPlayback();assert.equal(env.pos,2);
+ env.capture={};await env.playReference('next',[2],.85);env.previousNote();assert.equal(env.pos,2);assert.equal(env.playback,null);
+ console.log('PASS: play-and-next completion, separate self-check results, previous note, final-note navigation, cancelled/pending/failed playback, ordinary playback and capture guard.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

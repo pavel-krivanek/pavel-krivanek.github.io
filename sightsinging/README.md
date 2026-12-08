@@ -1,4 +1,4 @@
-# Sight Singing Lab PWA — 1.4
+# Sight Singing Lab PWA — 1.5
 
 An independent, offline-capable browser application inspired by the supplied Sight Reading Lab and Pitch & Drone PWAs. No build step, dependencies, CDN, account, recording or upload.
 
@@ -8,7 +8,7 @@ Extract the contents of the ZIP into a dedicated GitHub Pages directory (or your
 
 ## Appearance
 
-The app follows the operating system by default, including live appearance changes. Use the sun/moon button next to the clef button to switch to the opposite appearance. This manual choice is saved locally. To return to automatic appearance, select System (automatic) in Settings → Appearance. Theme changes do not reset practice or audio capture.
+The app follows the operating system by default, including live appearance changes. Use the sun/moon button next to the clef button to switch to the opposite appearance. This manual choice is saved locally. To return to automatic appearance, select System (automatic) in Settings → Appearance. Theme changes do not reset practice or audio capture. In dark mode the staff, ordinary notes, clefs, barlines and accidentals use white ink; note-state colours retain their contrast. Versioned script URLs prevent an older cached renderer from mixing with the new HTML.
 
 ## Practice
 

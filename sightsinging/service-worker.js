@@ -1,14 +1,14 @@
 // Application files are self-contained: no external libraries or network API.
 // Bump the version if you make further offline asset changes.
 const CACHE_PREFIX = 'sight-singing-lab-' + encodeURIComponent(self.registration.scope) + '-' ;
-const CACHE_NAME = CACHE_PREFIX + 'v5';
+const CACHE_NAME = CACHE_PREFIX + 'v6';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
-  './core.js',
-  './clefs.js',
-  './app.js',
+  './core.js?v=006',
+  './clefs.js?v=006',
+  './app.js?v=006',
   './icons/icon-maskable-512.png',
   './icons/icon-192.png',
   './icons/icon-512.png',

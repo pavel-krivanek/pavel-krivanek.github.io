@@ -18,7 +18,7 @@ try:
   page.wait_for_timeout(200)
   assert page.locator('.root').count()==12 and page.locator('.string').count()==5
   assert page.locator('#instrument').input_value()=='guitar'
-  assert page.evaluate('S.physicalGuitar && S.mutedSound')
+  assert page.evaluate('S.physicalGuitar && !("mutedSound" in S)')
   print('Default guitar and physical shapes: PASS')
   page.locator('#instrument').select_option('harp')
   assert page.locator('.string').count()==12
@@ -46,9 +46,15 @@ try:
   r=page.locator('#bed').bounding_box();x=r['x']+r['width']/2;page.mouse.move(x,r['y']+r['height']-12);page.mouse.down();page.mouse.move(x,r['y']+12);page.mouse.up();assert page.evaluate('voices.size')>=14
   page.locator('#mute').click();page.wait_for_timeout(130);assert page.evaluate('voices.size')==0
   page.locator('#instrument').select_option('guitar');assert page.locator('.string').count()==5;page.wait_for_timeout(500);assert page.evaluate("[...sampleBuffers.keys()].filter(x=>x.startsWith('guitar:')).length")>=8
-  page.evaluate("setChord(2,'maj')");assert page.locator('.muted-string').count()==1;assert page.evaluate('pitches[0]===null&&S.physicalGuitar&&S.mutedSound');page.evaluate('damp();hit(0)');assert page.evaluate('[...voices].some(v=>v.midi===null)');page.evaluate('damp();S.mutedSound=false;hit(0)');assert page.evaluate('![...voices].some(v=>v.midi===null&&!v.stopping)');page.evaluate('S.mutedSound=true;S.physicalGuitar=false;sync()');assert page.locator('.muted-string').count()==0;assert page.evaluate('pitches.every(Number.isFinite)');page.evaluate('S.physicalGuitar=true;sync()');assert page.locator('.muted-string').count()==1
+  page.evaluate("setChord(2,'maj')");assert page.locator('.muted-string').count()==1;assert page.evaluate('pitches[0]===null&&S.physicalGuitar')
+  page.evaluate('damp()');page.wait_for_timeout(130)
+  # Old saved preference must not enable percussion; muted slots create no voice.
+  page.evaluate('S.mutedSound=true;hit(0)');assert page.evaluate('voices.size===0')
+  page.evaluate('playSlot(null,.7,.5,"guitar")');assert page.evaluate('voices.size===0')
+  page.evaluate('fullStrum()');page.wait_for_timeout(160);assert page.evaluate('voices.size===4 && [...voices].every(v=>v.midi!==null)')
+  page.evaluate('damp();delete S.mutedSound;S.physicalGuitar=false;sync()');assert page.locator('.muted-string').count()==0;assert page.evaluate('pitches.every(Number.isFinite)');page.evaluate('S.physicalGuitar=true;sync()');assert page.locator('.muted-string').count()==1
   assert page.evaluate("[1,2,3,4,5].map(x=>strumInterval('guitar',x)).every((v,i,a)=>i===0||v<a[i-1])")
-  page.locator('#strumSpeed').select_option('1');assert page.evaluate('S.strumSpeed===1');page.locator('#strum').click();assert page.evaluate('scheduled.size>=3');page.locator('#mute').click();assert page.evaluate('scheduled.size===0');page.locator('#strumSpeed').select_option('5');assert page.evaluate('S.strumSpeed===5');page.locator('#strumSpeed').select_option('3');print('Muted strokes, optional virtual voicings, speed and strum button: PASS')
+  page.locator('#strumSpeed').select_option('1');assert page.evaluate('S.strumSpeed===1');page.locator('#strum').click();assert page.evaluate('scheduled.size>=3');page.locator('#mute').click();assert page.evaluate('scheduled.size===0');page.locator('#strumSpeed').select_option('5');assert page.evaluate('S.strumSpeed===5');page.locator('#strumSpeed').select_option('3');print('Silent muted slots, optional virtual voicings, speed and strum button: PASS')
   page.locator('#settings').click();page.locator('.field select').first.select_option('cardinal');page.locator('#close').click();b=page.locator('.root[data-root="7"]').bounding_box();x=b['x']+b['width']/2;y=b['y']+b['height']/2;page.mouse.move(x,y);page.mouse.down();page.mouse.move(x,y-ring,steps=4);assert page.locator('#chord').inner_text()=='Gm';page.mouse.up();
   page.locator('#latch').click();b=page.locator('.root[data-root="2"]').bounding_box();x=b['x']+b['width']/2;y=b['y']+b['height']/2;page.mouse.move(x,y);page.mouse.down();assert page.locator('#chord').inner_text()=='D';page.mouse.up();assert page.locator('#chord').inner_text()=='Gm'
   page.locator('#latch').click();page.locator('#instrument').select_option('harp');
@@ -57,9 +63,9 @@ try:
   b=page.locator('.root[data-root="5"]').bounding_box();r=page.locator('#bed').bounding_box();a={'x':b['x']+b['width']/2,'y':b['y']+b['height']/2,'id':1};z={'x':r['x']+r['width']/2,'y':r['y']+r['height']-12,'id':2}
   def touch(kind,pts):client.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':pts})
   touch('touchStart',[a]);touch('touchStart',[a,z]);assert page.evaluate('held.size===1&&strummers.size===1');a={**a,'y':a['y']-ring};z={**z,'y':r['y']+12};touch('touchMove',[a,z]);assert page.locator('#chord').inner_text()=='Fm';assert page.evaluate('voices.size')>=10;touch('touchEnd',[]);assert page.evaluate('held.size===0&&strummers.size===0');print('Two-finger chord + strum: PASS')
-  page.screenshot(path='/mnt/data/gesture-harp-v1.2.1-preview.png');
-  b=page.locator('.root[data-root="0"]').bounding_box();x=b['x']+b['width']/2;y=b['y']+b['height']/2;page.mouse.move(x,y);page.mouse.down();page.mouse.move(x,y-radius-8);page.mouse.move(x,y-radius+5);page.screenshot(path='/mnt/data/gesture-harp-v1.2.1-wheel.png');page.mouse.up();
-  page.set_viewport_size({'width':844,'height':390});page.wait_for_timeout(100);assert page.locator('#bed').evaluate("el=>el.classList.contains('vertical')");assert page.evaluate('document.documentElement.scrollHeight<=innerHeight+1');geometry();page.screenshot(path='/mnt/data/gesture-harp-v1.2.1-landscape.png')
+  page.screenshot(path='/mnt/data/gesture-harp-v1.2.2-preview.png');
+  b=page.locator('.root[data-root="0"]').bounding_box();x=b['x']+b['width']/2;y=b['y']+b['height']/2;page.mouse.move(x,y);page.mouse.down();page.mouse.move(x,y-radius-8);page.mouse.move(x,y-radius+5);page.screenshot(path='/mnt/data/gesture-harp-v1.2.2-wheel.png');page.mouse.up();
+  page.set_viewport_size({'width':844,'height':390});page.wait_for_timeout(100);assert page.locator('#bed').evaluate("el=>el.classList.contains('vertical')");assert page.evaluate('document.documentElement.scrollHeight<=innerHeight+1');geometry();page.screenshot(path='/mnt/data/gesture-harp-v1.2.2-landscape.png')
   for width,height in [(320,568),(360,640),(430,932),(568,320),(667,375),(1024,768),(768,1024)]:
    page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(70);geometry();assert page.evaluate('document.documentElement.scrollHeight<=innerHeight+1');assert page.evaluate("$('bed').clientWidth/$('stage').clientWidth<.33");page.evaluate("S.hand='left';sync()");geometry();page.evaluate("S.hand='right';sync()")
   print('Wheel margins and circular pads: PASS across 9 viewports, mirrored layout')

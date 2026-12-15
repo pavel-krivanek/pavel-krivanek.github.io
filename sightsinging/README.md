@@ -1,4 +1,4 @@
-# Sight Singing Lab PWA — 1.7
+# Sight Singing Lab PWA — 1.9
 
 An independent, offline-capable browser application inspired by the supplied Sight Reading Lab and Pitch & Drone PWAs. No build step, dependencies, CDN, account, recording or upload.
 
@@ -30,6 +30,10 @@ The app follows the operating system by default, including live appearance chang
 - Without a microphone, sing the answer and tap **Play & next** to hear it and advance. **Play answer** reveals and plays only the second tone; **Play both** plays the two tones consecutively. Previous interval returns to the preceding question and removes its result. Skip interval / New interval skip the current question; Reset session clears interval results. Self-checked answers remain distinct from microphone-verified answers.
 - The second note's staff position is hidden by default. Enable Show target on staff for notation practice. Solfège can be enabled in Settings → Visual and audio assistance for both modes: fixed Do (C = Do) or movable Do (melody tonic / interval reference = Do). Alterations are indicated by sharp/flat suffixes, including in minor scales. Labels are independent of note-name labels; if enabled, solfège also shows the target syllable when the note is hidden.
 - Interval selections, range, target display and solfège are saved locally. The melody layout and existing controls are retained apart from the compact mode selector.
+
+## Auto intervals (1.9)
+
+Cycle the header mode icon from Sight singing to Intervals to Auto intervals. Select exactly one directed interval directly on the screen. The four durations (first tone, singing silence, answer tone, rest silence) are independently adjustable from 0.5 to 30 seconds in half-second steps; all default to two seconds. Choose a separate range (default one octave plus a fifth, so octave practice can have different starting notes). The selection, range and durations are saved independently of manual interval practice. Stop before changing them. Press Start once and listen, sing, check and rest; random starting notes follow automatically without interaction. No microphone is used. The existing note labels and solfège remain available. A screen wake lock is requested where supported; backgrounding or leaving the mode still stops playback, as do settings, help and clef changes. Audio-clock scheduling and immediate cancellation are retained.
 
 ## Android / Chrome microphone compatibility (1.2)
 

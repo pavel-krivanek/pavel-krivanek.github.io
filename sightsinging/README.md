@@ -1,4 +1,4 @@
-# Sight Singing Lab PWA — 1.5
+# Sight Singing Lab PWA — 1.7
 
 An independent, offline-capable browser application inspired by the supplied Sight Reading Lab and Pitch & Drone PWAs. No build step, dependencies, CDN, account, recording or upload.
 
@@ -22,6 +22,15 @@ The app follows the operating system by default, including live appearance chang
 - For microphone-free practice, sing the current note, then tap **Play & next** to hear the reference and advance automatically when playback finishes. Self-checked notes are counted separately from microphone-verified notes and retain the normal note colour. **Previous note** returns one step, including after the exercise finishes, and removes that note’s result. Ordinary Play note remains unchanged. Cancelled or interrupted playback does not advance.
 - Keyboard: N new melody, R restart, Space start/stop microphone, T tonic, D drone, P current note, Right arrow play & next, Left arrow previous note, S skip. Settings saved locally; generated melodies and results are not persisted. Version 1.1 uses a new local-storage key so the new default third-octave setup is applied cleanly.
 
+## Interval practice (1.6)
+
+- Use the **two-note icon in the header** to switch to a separate, continuous exercise. Returning to Sight singing preserves the existing melody and progress unless shared pitch settings have changed. Switching modes stops active microphone and audio playback.
+- Expand **Choose intervals** to select each ascending and descending interval independently, from minor second to octave (tritone spelled as augmented fourth). The default selection is major second, both thirds, perfect fourth and fifth, in both directions. The default one-octave range begins at the written tonic (C3–C4 initially), and can be extended to 19 or 24 semitones. Near the detector limits it shifts to fit the supported range.
+- Play first tone, sing the requested second tone, and hold it within the configured tolerance. The detector only checks the answer after reference playback completes; it requires the correct octave in interval mode. A correct answer selects the next random exercise. No immediate repeat is generated if an alternative exists. Tap Play first tone again for the new question.
+- Without a microphone, sing the answer and tap **Play & next** to hear it and advance. **Play answer** reveals and plays only the second tone; **Play both** plays the two tones consecutively. Previous interval returns to the preceding question and removes its result. Skip interval / New interval skip the current question; Reset session clears interval results. Self-checked answers remain distinct from microphone-verified answers.
+- The second note's staff position is hidden by default. Enable Show target on staff for notation practice. Solfège can be enabled in Settings → Visual and audio assistance for both modes: fixed Do (C = Do) or movable Do (melody tonic / interval reference = Do). Alterations are indicated by sharp/flat suffixes, including in minor scales. Labels are independent of note-name labels; if enabled, solfège also shows the target syllable when the note is hidden.
+- Interval selections, range, target display and solfège are saved locally. The melody layout and existing controls are retained apart from the compact mode selector.
+
 ## Android / Chrome microphone compatibility (1.2)
 
 - Automatic capture selects a compatible audio input profile on Android (echo cancellation and gain control enabled, noise suppression disabled), and uses PCM callbacks through a silent output, as in the original drone tuner. Elsewhere it retains the existing raw analyser path. A deprecated but broadly supported ScriptProcessorNode is deliberately used for this compatibility path, with a connected analyser fallback if unavailable.
@@ -40,3 +49,7 @@ The detector is monophonic and optimized for stable singing/humming, not chords,
 ## Verification
 
 Run `node tests/core.test.js` (Node.js 18+). The included test suite verifies 990 generated melodies, impossible constraints, note spelling, scale signatures, custom tonic transposition, 52 synthetic pure/harmonic signals at 44.1/48 kHz, silence/noise rejection, hold/reset/grace timing, and rolling PCM input buffering. JavaScript syntax checks also passed. Browser-level navigation and microphone smoke testing were blocked by the development environment's managed Chromium policy; installation, offline reload and actual microphone behavior still need on-device verification.
+
+Version 1.6 verification: `node tests/intervals.test.js` checks directed interval generation, spelling, range, tuning and solfège. Existing core, navigation and theme tests pass. Headless Chromium with the application HTML and scripts inlined verified mobile-size tab switching, target display, solfège, navigation and actual Web Audio completion of Play & next. Direct page navigation is blocked by managed browser policy; installed PWA/offline and physical microphone verification remain outstanding.
+
+Version 1.7: compact header toggle replaces the mode tabs; interval selection opens in a dedicated dialog. Interval playback is above pitch feedback on all screen sizes; sight-singing panel order is unchanged.
